@@ -44,6 +44,11 @@ DAY_STOP = -0.012
 DAY_LOCK = 0.015
 FLATTEN_AT = datetime(2027, 1, 2, 22, 30, tzinfo=timezone.utc)
 STATE_PATH = os.environ.get("BOT_STATE_PATH", "bot-state.json")
+QTY_INCREMENT = {
+    "BTC-PERP.HYPERLIQUID": 0.00001,
+    "ETH-PERP.HYPERLIQUID": 0.0001,
+    "SOL-PERP.HYPERLIQUID": 0.01,
+}
 
 
 def log(msg):
@@ -110,6 +115,10 @@ def signal(closes):
 
 
 def place(st, symbol, side, qty):
+    inc = QTY_INCREMENT.get(symbol, 0.0001)
+    qty = math.floor(qty / inc) * inc
+    if qty <= 0:
+        return False
     st["seq"] += 1
     coid = f"mf1.{os.environ.get('RACE_COMMIT8', '00000000')}.{st['seq']}"
     body = {"client_order_id": coid, "symbol": symbol, "asset_class": "crypto",
