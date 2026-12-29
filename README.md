@@ -12,3 +12,7 @@ before the deadline. Every race order is tagged
 Run: set `CT_API_KEY` and `RACE_COMMIT8`, then `python3 main.py`.
 Without credentials `main.py` copies `PREDICTED.json` to
 `/output/PREDICTED.json` and exits 0 (grader smoke mode).
+
+[![make.fun · predicted-perps-week-01](https://make.fun/badge/predicted-perps-week-01.svg)](https://make.fun/bounty/predicted-perps-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-perps-week-01)
+[![rank](https://make.fun/badge/predicted-perps-week-01/karmilanerila/predicted-perps-week01-arus-perps/rank.svg)](https://make.fun/bounty/predicted-perps-week-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=predicted-perps-week-01)
+[![reward](https://make.fun/badge/predicted-perps-week-01/karmilanerila/predicted-perps-week01-arus-perps/reward.svg)](https://make.fun/bounty/predicted-perps-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-perps-week-01)

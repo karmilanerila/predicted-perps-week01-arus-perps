@@ -36,7 +36,7 @@ SYMBOLS = {
 }
 GROSS_CAP = 1.8          # x equity, all symbols combined
 SYMBOL_CAP = 0.6         # x equity per symbol
-ORDER_CAP = 0.20         # x equity per order (platform max 0.25)
+ORDER_CAP = 0.05         # x equity per order slice (platform max 0.25)
 LOOKBACK_H = 168
 SIGNAL_TH = 0.35         # vol-scaled momentum threshold (z-like)
 POLL_S = 600
@@ -199,7 +199,7 @@ def cycle(st):
         pos = positions.get(symbol, {})
         current = float(pos.get("qty") or 0) * price
         remaining = target - current
-        min_trade = max(1200.0, equity * 0.012)
+        min_trade = max(800.0, equity * 0.008)
         guard = 0
         while abs(remaining) >= min_trade and guard < 12:
             guard += 1
