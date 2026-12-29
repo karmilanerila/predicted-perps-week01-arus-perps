@@ -63,8 +63,16 @@ def api(method, path, body=None):
         headers={"Accept": "application/json", "Content-Type": "application/json",
                  "Authorization": "Bearer " + key,
                  "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.status, json.loads(r.read() or b"{}")
+    last = None
+    for attempt in range(4 if method == "GET" else 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.status, json.loads(r.read() or b"{}")
+        except Exception as e:
+            last = e
+            if attempt < 3:
+                time.sleep(2 * (attempt + 1))
+    raise last
 
 
 def load_state():
@@ -87,10 +95,29 @@ def candles(product, hours=300):
     start = end - timedelta(hours=hours)
     url = (f"https://api.exchange.coinbase.com/products/{product}/candles"
            f"?granularity=3600&start={start.isoformat()}&end={end.isoformat()}")
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    last = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                rows = json.loads(r.read())
+            rows.sort()
+            return [float(row[4]) for row in rows]
+        except Exception as e:
+            last = e
+            time.sleep(2 * (attempt + 1))
+    raise last
+
+
+def kraken_closes(product):
+    """Hourly closes from Kraken public OHLC (second feed host)."""
+    pair = {"BTC-USD": "XBTUSD", "ETH-USD": "ETHUSD", "SOL-USD": "SOLUSD"}[product]
+    req = urllib.request.Request(
+        f"https://api.kraken.com/0/public/OHLC?pair={pair}&interval=60",
+        headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=30) as r:
-        rows = json.loads(r.read())
-    rows.sort()
+        d = json.loads(r.read())
+    rows = list(d["result"].values())[0]
     return [float(row[4]) for row in rows]
 
 
@@ -174,10 +201,14 @@ def cycle(st):
         except Exception as e:
             log(f"price feed error {product}: {type(e).__name__} {e}")
             try:
-                price = kraken_price(product)
-            except Exception:
+                closes = kraken_closes(product)
+                sig, price = signal(closes)
+                log(f"{product} kraken fallback closes={len(closes)}")
+            except Exception as e2:
+                # Never flatten on a feed outage: hold the position and
+                # retry next cycle. A missing signal is not a sell signal.
+                log(f"{product} all feeds down ({type(e2).__name__}); holding")
                 continue
-            sig = 0.0
         prices[symbol] = price
         if flatten or st["halted_split"] == key:
             targets[symbol] = 0.0
